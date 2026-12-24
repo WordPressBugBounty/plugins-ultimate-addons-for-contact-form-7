@@ -4,7 +4,7 @@ Tags: contact form, contact form 7, forms, custom form, form builder
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.5.60
+Stable tag: 3.5.61
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -402,23 +402,14 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 3.5.61 – 24/12/2026 =
+- Improved: System stability has been improved.
+
 = 3.5.60 – 23/11/2026 =
 - Improved: Security checks in metabox rendering & backup exports.
 - Improved: Access control in dynamic text shortcodes.
 - Improved: Overall plugin security.
 - Updated: Documentation URL.
-
-= 3.5.59 – 20/11/2026 =
-- Fixed: The file upload issue in the multistep form.
-
-= 3.5.58 – 20/11/2026 =
-- Added: Option to set a custom validation message.
-- Updated: Submission ID handling.
-- Updated: Made the CAPTCHA validation message dynamic.
-- Fixed: Country dropdown required-field validation.
-- Fixed: Missing array key handling in the `$extra` array.
-- Fixed: PDF security vulnerability.
-- Fixed: Pre-population of form fields.
 
 **Old Changelog can be found [here](https://cf7addons.com/changelog/)**.
 

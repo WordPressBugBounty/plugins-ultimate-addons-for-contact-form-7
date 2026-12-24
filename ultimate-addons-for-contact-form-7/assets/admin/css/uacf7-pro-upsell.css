@@ -1,0 +1,112 @@
+/**
+ * Pro feature information (free plugin).
+ * Loaded on the All Addons page and Contact Form 7 screens for admins.
+ *
+ * Palette follows the plugin's own admin UI:
+ *   primary #382673 (active tab, buttons) · text #3c434a · muted #87888b
+ *   info blue #2271b1 (WordPress admin)
+ */
+
+/* ---------- All Addons page ---------- */
+
+/* Card opened from an "Enable in UACF7 Addons" link (?uacf7_focus=addon_id). */
+.uacf7-addons-settings-page .uacf7-addon-setting-content .uacf7-single-addon-setting.uacf7-addon-focus {
+	box-shadow: 0 0 0 2px #382673, 0 8px 24px rgba(56, 38, 115, 0.18);
+	transition: box-shadow 0.3s;
+}
+
+/* Sidebar install / activate links use the existing button look. */
+.uacf7-plugin-btn a.uacf7-plugin-button {
+	display: inline-block;
+	text-decoration: none;
+}
+
+/* ---------- Notice (CF7 editor metabox + tag generator panels) ---------- */
+
+.uacf7-pro-notice {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 16px 20px;
+	border: 1px solid #cfe0f3;
+	border-radius: 8px;
+	background-color: #f1f7fe;
+	color: #3c434a;
+}
+
+.uacf7-pro-notice .uacf7-pro-notice-icon {
+	display: flex;
+	flex: 0 0 34px;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	background-color: #2271b1;
+	box-shadow: 0 0 0 4px rgba(34, 113, 177, 0.12);
+	color: #fff;
+	font-size: 14px;
+	line-height: 1;
+}
+
+.uacf7-pro-notice .uacf7-pro-notice-icon i.fa-bullhorn {
+	/* The bullhorn glyph sits slightly right of centre. */
+	margin-left: -1px;
+}
+
+.uacf7-pro-notice p.uacf7-pro-notice-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	color: #3c434a;
+	font-size: 13px;
+	line-height: 1.65;
+}
+
+.uacf7-pro-notice p.uacf7-pro-notice-text strong {
+	color: #1d2327;
+	font-weight: 600;
+}
+
+/* Free only: feature notice after every free field. */
+.uacf7-pro-notice--metabox {
+	margin: 8px 0 4px;
+}
+
+.tag-generator-panel .uacf7-pro-notice--tag-generator {
+	order: 999;
+	align-self: stretch;
+	flex: 0 0 auto;
+	margin: 16px 0 24px;
+}
+
+/*
+ * Pro active, addon not usable yet: status notice at the very top.
+ * The tag generator's .control-box is a flex column, so `order` lifts it
+ * above every field no matter where the hook prints it.
+ */
+.uacf7-pro-notice--status.uacf7-pro-notice--metabox {
+	margin: 0 0 16px;
+}
+
+.tag-generator-panel .uacf7-pro-notice--status.uacf7-pro-notice--tag-generator {
+	order: -1;
+	margin: 0 0 16px;
+}
+
+.uacf7-pro-notice--status a.uacf7-pro-notice-link {
+	margin-left: 4px;
+	color: #2271b1;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.uacf7-pro-notice--status a.uacf7-pro-notice-link:hover,
+.uacf7-pro-notice--status a.uacf7-pro-notice-link:focus {
+	color: #135e96;
+	text-decoration: underline;
+}

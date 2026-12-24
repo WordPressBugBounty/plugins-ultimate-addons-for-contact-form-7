@@ -833,13 +833,18 @@ form.tag-generator-panel[data-version="2"] .control-box{
 }
 .uacf7-addons-settings-page .uacf7-addon-setting-content {
 	display: grid;
-	grid-template-columns: 1fr 1fr 1fr 1fr;
+	grid-template-columns: 1fr 1fr 1fr;
 	gap: 32px;
 }
 .uacf7-addons-settings-page {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: 4fr 2fr;
 	gap: 32px;
+}
+/* Addon on/off toggles are clickable: show the hand cursor (free and Pro addons). */
+.uacf7-addons-settings-page .uacf7-addon-toggle-wrap .uacf7-addon-toggle-inner,
+.uacf7-addons-settings-page .uacf7-addon-toggle-wrap .uacf7-addon-toggle-inner * {
+	cursor: pointer;
 }
 .uacf7-addons-settings-sidebar {
 	padding: 15px;

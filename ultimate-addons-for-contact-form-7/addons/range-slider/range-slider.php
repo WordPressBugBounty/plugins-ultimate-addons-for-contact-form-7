@@ -355,65 +355,16 @@ class UACF7_range_Slider {
 
 			</fieldset>
 
-			<!-- Pro Version  -->
-			<?php ob_start() ?>
-			<fieldset>
-				<legend>
-					<?php echo esc_html__( 'Range Slider Style', 'ultimate-addons-for-contact-form-7' ); ?>
-				</legend>
-				<select name="values" disabled data-tag-part="value" id="tag-generator-panel-range-style">
-					<option value="default">Default</option>
-				</select>
-				<a href="https://cf7addons.com/preview/range-slider/pro" style="color:red">(Pro)</a>
-			</fieldset>
-
-			<fieldset>
-				<legend>
-					<?php echo esc_html__( 'Range Label', 'ultimate-addons-for-contact-form-7' ); ?>
-				</legend>
-
-				<input type="text" name="label" class="tg-range_label oneline option" id="tag-generator-panel-text-min"
-					placeholder="" disabled />
-				<a href="https://cf7addons.com/preview/range-slider/pro" style="color:red">(Pro)</a>
-
-			</fieldset>
-
-			<fieldset>
-				<legend>
-					<?php echo esc_html__( 'Range Separator', 'ultimate-addons-for-contact-form-7' ); ?>
-				</legend>
-
-				<input type="text" name="separator" class="tg-range_separator oneline option" id="tag-generator-panel-text-min"
-					placeholder="-" disabled />
-				<a href="https://cf7addons.com/preview/range-slider/pro" style="color:red">(Pro)</a>
-
-			</fieldset>
-
-			<fieldset>
-				<legend>
-					<?php echo esc_html__( 'Minimum Label', 'ultimate-addons-for-contact-form-7' ); ?>
-				</legend>
-
-				<input type="text" name="min_label" class="tg-min_label oneline option" id="tag-generator-panel-text-min"
-					placeholder="Min" disabled />
-				<a href="https://cf7addons.com/preview/range-slider/pro" style="color:red">(Pro)</a>
-
-			</fieldset>
-
-			<fieldset>
-				<legend>
-					<?php echo esc_html__( 'Maximum Label', 'ultimate-addons-for-contact-form-7' ); ?>
-				</legend>
-
-				<input type="text" name="max_label" class="tg-max_label oneline option" id="tag-generator-panel-text-min"
-					placeholder="Max" disabled />
-
-				<a href="https://cf7addons.com/preview/range-slider/pro" style="color:red">(Pro)</a>
-
-				<div class="uacf7-doc-notice uacf7-guide">
-					<?php echo esc_attr( __( "You can configure the slider's styles using the 'Range Slider' tab located below.", 'ultimate-addons-for-contact-form-7' ) ); ?>
-				</div>
-			</fieldset>
+			<?php
+			// Pro-only options are described as text only (no disabled inputs). The Pro plugin replaces this block with the real fields.
+			ob_start();
+			if ( class_exists( 'UACF7_Pro_Upsell' ) ) {
+				echo UACF7_Pro_Upsell::tag_generator_card( 'range_slider' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the method and passed through wp_kses_post below.
+			}
+			?>
+			<div class="uacf7-doc-notice uacf7-guide">
+				<?php echo esc_html__( "You can configure the slider's styles using the 'Range Slider' tab located below.", 'ultimate-addons-for-contact-form-7' ); ?>
+			</div>
 			<?php
 			$range_style = ob_get_clean();
 			echo wp_kses_post( apply_filters( 'uacf7_range_slider_style_field', $range_style ) );

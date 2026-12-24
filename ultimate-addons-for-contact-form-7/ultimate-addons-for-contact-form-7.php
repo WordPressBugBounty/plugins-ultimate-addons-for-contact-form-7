@@ -3,14 +3,13 @@
  * Plugin Name: Ultra Addons for Contact Form 7
  * Plugin URI: https://cf7addons.com/
  * Description: 50+ Essential Addons for Contact Form 7 - Conditional Fields, Multi Step Forms, Redirection, Form Templates, Columns, WooCommerce, Mailchimp and more, all in one.
- * Version: 3.5.60
+ * Version: 3.5.61
  * Author: Themefic
  * Author URI: https://themefic.com/
  * License: GPL-2.0+
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: ultimate-addons-for-contact-form-7
  * Domain Path: /languages
- * Requires Plugins: contact-form-7
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +29,7 @@ class Ultimate_Addons_CF7 {
 		define( 'UACF7_URL', plugin_dir_url( __FILE__ ) );
 		define( 'UACF7_ADDONS', UACF7_URL . 'addons' );
 		define( 'UACF7_PATH', plugin_dir_path( __FILE__ ) );
-		define( 'UACF7_VERSION', '3.5.60' );
+		define( 'UACF7_VERSION', '3.5.61' );
 
 		/*
 		 * ---------------------------------------------------------
@@ -120,20 +119,53 @@ class Ultimate_Addons_CF7 {
 	}
 
 	/*
-	 * Admin notice- To check the Contact form 7 plugin is installed
+	 * Admin notice: Contact Form 7 is missing or inactive.
+	 *
+	 * The plugin intentionally has no "Requires Plugins" header: with it,
+	 * WordPress blocks activation with a bare error screen. Instead the
+	 * plugin activates and this notice offers a one-click Install / Activate
+	 * button for Contact Form 7.
 	 */
 	public function uacf7_admin_notice() {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		$cf7_file  = 'contact-form-7/wp-contact-form-7.php';
+		$installed = array_key_exists( $cf7_file, get_plugins() );
+		$url       = '';
+		$label     = '';
+
+		if ( $installed ) {
+			$url   = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $cf7_file ) ), 'activate-plugin_' . $cf7_file );
+			$label = __( 'Activate Contact Form 7', 'ultimate-addons-for-contact-form-7' );
+		} elseif ( current_user_can( 'install_plugins' ) ) {
+			$url   = wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=contact-form-7' ), 'install-plugin_contact-form-7' );
+			$label = __( 'Install Contact Form 7', 'ultimate-addons-for-contact-form-7' );
+		}
 		?>
-		<div class="notice notice-error">
+		<div class="notice notice-warning uacf7-cf7-required-notice">
 			<p>
-				<?php wp_kses_post( sprintf(
-					/* translators: %1$s: Plugin Name, %2$s: Required Plugin Name, %3$s: Link to install the required plugin */
-					__( '%1$s requires %2$s to be installed and active. You can install and activate it from %3$s', 'ultimate-addons-for-contact-form-7' ),
-					'<strong>Ultra Addons for Contact Form 7</strong>',
-					'<strong>Contact form 7</strong>',
-					'<a href="' . esc_url( admin_url( 'plugin-install.php?tab=search&s=contact+form+7' ) ) . '">here</a>.'
-				) ); ?>
+				<strong><?php esc_html_e( 'Ultra Addons for Contact Form 7 needs Contact Form 7', 'ultimate-addons-for-contact-form-7' ); ?></strong>
 			</p>
+			<p>
+				<?php
+				echo esc_html(
+					$installed
+						? __( 'Contact Form 7 is installed but not active. Activate it to start using all the addons.', 'ultimate-addons-for-contact-form-7' )
+						: __( 'All addons work on top of Contact Form 7. Install and activate it to start building your forms.', 'ultimate-addons-for-contact-form-7' )
+				);
+				?>
+			</p>
+			<?php if ( '' !== $url ) : ?>
+				<p>
+					<a class="button button-primary" href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $label ); ?></a>
+				</p>
+			<?php endif; ?>
 		</div>
 		<?php
 	}

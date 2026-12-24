@@ -317,40 +317,55 @@ if ( ! class_exists( 'UACF7_Settings' ) ) {
 									endif;
 								endforeach;
 
+								// Pro addons are listed for information only (no toggle, no saved value) while Pro is not active.
+								if ( class_exists( 'UACF7_Pro_Upsell' ) ) {
+									$fields = array_merge( $fields, UACF7_Pro_Upsell::get_addon_cards() );
+								}
+
 								// Short as Alphabetically
 								usort( $fields, array( $this, 'uacf7_setup_wizard_sorting' ) );
 
 								foreach ( $fields as $field_key => $field ) :
 
 									$id = $this->option_id . '[' . $field['id'] . ']';
+									$is_pro_promo = ! empty( $field['uacf7_pro_promo'] );
 									?>
 
-									<div class="uacf7-single-addon-setting uacf7-fields-<?php echo esc_attr( $field['id'] ) ?>"
-										data-parent="<?php echo esc_attr( $section_key ) ?>"
+									<div class="uacf7-single-addon-setting uacf7-fields-<?php echo esc_attr( $field['id'] ) ?><?php echo $is_pro_promo ? ' uacf7-pro-addon-card' : ''; ?>"
+										data-parent="<?php echo esc_attr( $is_pro_promo ? $field['section'] : $section_key ) ?>"
 										data-filter="<?php echo esc_html( strtolower( $field['label'] ) ) ?>">
 
 										<?php
 
-										/**
-										 * Default addon UI state.
-										 *
-										 * Extensions can modify:
-										 * - status label
-										 * - status class
-										 * - toggle class
-										 * - input attributes
-										 */
-										$addon_ui = apply_filters(
-											'uacf7_addon_ui',
-											array(
-												'status_label'     => __( 'Free', 'ultimate-addons-for-contact-form-7' ),
-												'status_class'     => 'free',
+										if ( $is_pro_promo ) {
+											$addon_ui = array(
+												'status_label'     => __( 'Pro', 'ultimate-addons-for-contact-form-7' ),
+												'status_class'     => 'pro',
 												'label_class'      => '',
 												'input_attributes' => array(),
-											),
-											$field,
-											$this->option_id
-										);
+											);
+										} else {
+											/**
+											 * Default addon UI state.
+											 *
+											 * Extensions can modify:
+											 * - status label
+											 * - status class
+											 * - toggle class
+											 * - input attributes
+											 */
+											$addon_ui = apply_filters(
+												'uacf7_addon_ui',
+												array(
+													'status_label'     => __( 'Free', 'ultimate-addons-for-contact-form-7' ),
+													'status_class'     => 'free',
+													'label_class'      => '',
+													'input_attributes' => array(),
+												),
+												$field,
+												$this->option_id
+											);
+										}
 
 										$label_class = isset( $addon_ui['label_class'] )
 											? $addon_ui['label_class']
@@ -433,6 +448,9 @@ if ( ! class_exists( 'UACF7_Settings' ) ) {
 												<?php esc_html_e( 'View Demo', 'ultimate-addons-for-contact-form-7' ) ?>
 											</a>
 
+											<?php // Pro addon cards show only "View Demo" (no toggle, no other link). ?>
+											<?php if ( ! $is_pro_promo ) : ?>
+
 											<div class="uacf7-addon-toggle-wrap">
 
 												<input type="checkbox"
@@ -478,6 +496,8 @@ if ( ! class_exists( 'UACF7_Settings' ) ) {
 
 											</div>
 
+											<?php endif; ?>
+
 										</div>
 
 									</div>
@@ -490,9 +510,181 @@ if ( ! class_exists( 'UACF7_Settings' ) ) {
 							<?php wp_nonce_field( 'uacf7_option_nonce_action', 'uacf7_option_nonce' ); ?>
 						</form>
 					</div>
+
+					<div class="uacf7-addons-settings-sidebar">
+						<?php $this->uacf7_addons_sidebar(); ?>
+					</div>
 				</div>
 			</div>
 
+			<?php
+		}
+
+		/**
+		 * All Addons page sidebar.
+		 *
+		 * Order: services card, Themefic plugins, helpful resources.
+		 * Everything is local (no remote images, no countdowns). Plugins are
+		 * installed/activated only through WordPress core screens, by the user.
+		 */
+		public function uacf7_addons_sidebar() {
+			?>
+			<div class="uacf7-sidebar">
+				<div class="uacf7-sidebar-wrap">
+					<div class="uacf7-sidebar-content">
+
+						<a
+							class="uacf7-sidebar-customization-quote"
+							href="<?php echo esc_url( uacf7_utm_generator( 'https://cf7addons.com/services/', array( 'utm_medium' => 'dashboard_customization_quote' ) ) ); ?>"
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="<?php echo esc_attr__( 'Get a free WordPress development quote', 'ultimate-addons-for-contact-form-7' ); ?>"
+						>
+							<div class="uacf7-quote-header">
+								<i class="fa-solid fa-code" aria-hidden="true"></i>
+								<span><?php echo esc_html__( 'Get Free Quote', 'ultimate-addons-for-contact-form-7' ); ?></span>
+							</div>
+
+							<div class="uacf7-quote-content">
+								<h3><?php echo esc_html__( 'White Label WordPress Development & Design Services', 'ultimate-addons-for-contact-form-7' ); ?></h3>
+								<p><?php echo esc_html__( 'Need a hand building, fixing, or leveling up your project? We\'re here to take the stress off your plate and get it done right.', 'ultimate-addons-for-contact-form-7' ); ?></p>
+
+								<ul class="uacf7-customization-services">
+									<li><?php echo esc_html__( 'Custom plugin & theme development', 'ultimate-addons-for-contact-form-7' ); ?></li>
+									<li><?php echo esc_html__( 'Site builds & redesigns', 'ultimate-addons-for-contact-form-7' ); ?></li>
+									<li><?php echo esc_html__( 'Third-party integrations & API work', 'ultimate-addons-for-contact-form-7' ); ?></li>
+									<li><?php echo esc_html__( 'UI/UX & Custom Design', 'ultimate-addons-for-contact-form-7' ); ?></li>
+								</ul>
+							</div>
+						</a>
+
+						<?php $this->uacf7_sidebar_plugin_list(); ?>
+
+						<div class="uacf7-quick-access">
+							<h3><?php echo esc_html__( 'Helpful Resources', 'ultimate-addons-for-contact-form-7' ); ?></h3>
+							<div class="uacf7-quick-access-wrapper">
+								<div class="uacf7-access-item">
+									<a href="<?php echo esc_url( uacf7_utm_generator( 'https://cf7addons.com/docs/', array( 'utm_medium' => 'dashboard_doc_link' ) ) ); ?>" target="_blank" rel="noopener noreferrer">
+										<span class="icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span>
+										<?php echo esc_html__( 'Documentation', 'ultimate-addons-for-contact-form-7' ); ?>
+									</a>
+								</div>
+								<div class="uacf7-access-item">
+									<a href="<?php echo esc_url( uacf7_utm_generator( 'https://portal.themefic.com/support/', array( 'utm_medium' => 'dashboard_support_link' ) ) ); ?>" target="_blank" rel="noopener noreferrer">
+										<span class="icon"><i class="fa-solid fa-headset" aria-hidden="true"></i></span>
+										<?php echo esc_html__( 'Get Support', 'ultimate-addons-for-contact-form-7' ); ?>
+									</a>
+								</div>
+								<div class="uacf7-access-item">
+									<a href="<?php echo esc_url( 'https://www.facebook.com/groups/ultimate.cf7' ); ?>" target="_blank" rel="noopener noreferrer">
+										<span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+										<?php echo esc_html__( 'Join our Community', 'ultimate-addons-for-contact-form-7' ); ?>
+									</a>
+								</div>
+								<div class="uacf7-access-item">
+									<a href="<?php echo esc_url( 'https://app.loopedin.io/ultimate-addons-for-contact-form-7' ); ?>" target="_blank" rel="noopener noreferrer">
+										<span class="icon"><i class="fa-solid fa-road-circle-check" aria-hidden="true"></i></span>
+										<?php echo esc_html__( 'See our Roadmap', 'ultimate-addons-for-contact-form-7' ); ?>
+									</a>
+								</div>
+								<div class="uacf7-access-item">
+									<a href="<?php echo esc_url( 'https://app.loopedin.io/ultimate-addons-for-contact-form-7#/ideas' ); ?>" target="_blank" rel="noopener noreferrer">
+										<span class="icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
+										<?php echo esc_html__( 'Request a Feature', 'ultimate-addons-for-contact-form-7' ); ?>
+									</a>
+								</div>
+							</div>
+						</div>
+
+					</div>
+				</div>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Themefic plugin cards for the sidebar.
+		 *
+		 * "Install" opens the WordPress.org plugin details modal (core installer),
+		 * "Activate" uses the core activation link. Nothing is installed or
+		 * activated without the user's own click on a WordPress core screen.
+		 */
+		public function uacf7_sidebar_plugin_list() {
+			if ( ! function_exists( 'is_plugin_active' ) ) {
+				include_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+
+			add_thickbox();
+
+			$plugins = array(
+				array(
+					'name'      => 'Hydra',
+					'slug'      => 'hydra-booking',
+					'file_name' => 'hydra-booking',
+					'subtitle'  => __( 'All in One Appointment Booking System', 'ultimate-addons-for-contact-form-7' ),
+					'image'     => UACF7_URL . 'assets/admin/images/icons/icon-hydra.jpg',
+				),
+				array(
+					'name'      => 'BEAF',
+					'slug'      => 'beaf-before-and-after-gallery',
+					'file_name' => 'before-and-after-gallery',
+					'subtitle'  => __( 'Ultimate Before After Image Slider & Gallery', 'ultimate-addons-for-contact-form-7' ),
+					'image'     => UACF7_URL . 'assets/admin/images/icons/icon-beaf.png',
+				),
+				array(
+					'name'      => 'Tourfic',
+					'slug'      => 'tourfic',
+					'file_name' => 'tourfic',
+					'subtitle'  => __( 'Travel, Hotel Booking & Car Rental WP Plugin', 'ultimate-addons-for-contact-form-7' ),
+					'image'     => UACF7_URL . 'assets/admin/images/icons/icon-tourfic.gif',
+				),
+				array(
+					'name'      => 'Instantio',
+					'slug'      => 'instantio',
+					'file_name' => 'instantio',
+					'subtitle'  => __( 'WooCommerce Quick & Direct Checkout', 'ultimate-addons-for-contact-form-7' ),
+					'image'     => UACF7_URL . 'assets/admin/images/icons/icon-instantio.png',
+				),
+			);
+			?>
+			<ul>
+				<?php
+				foreach ( $plugins as $plugin ) :
+					$plugin_path = $plugin['slug'] . '/' . $plugin['file_name'] . '.php';
+					$installed   = file_exists( WP_PLUGIN_DIR . '/' . $plugin_path );
+					$activated   = $installed && is_plugin_active( $plugin_path );
+					?>
+					<li class="uacf7-plugin-item <?php echo esc_attr( 'hydra-booking' === $plugin['slug'] ? 'featured' : '' ); ?>" data-plugin-slug="<?php echo esc_attr( $plugin['slug'] ); ?>">
+						<div class="uacf7-plugin-info-wrapper">
+							<div class="uacf7-plugin-info">
+								<img src="<?php echo esc_url( $plugin['image'] ); ?>" alt="<?php echo esc_attr( $plugin['name'] ); ?>" class="<?php echo esc_attr( 'BEAF' === $plugin['name'] ? 'uacf7-logo' : '' ); ?>" width="40" height="40">
+								<div class="uacf7-plugin-btn">
+									<span class="badge free"><?php esc_html_e( 'Free', 'ultimate-addons-for-contact-form-7' ); ?></span>
+									<?php if ( $activated ) : ?>
+										<span class="uacf7-plugin-button plugin-status active"><?php esc_html_e( 'Activated', 'ultimate-addons-for-contact-form-7' ); ?></span>
+									<?php elseif ( $installed ) : ?>
+										<?php if ( current_user_can( 'activate_plugin', $plugin_path ) ) : ?>
+											<a class="uacf7-plugin-button activate" href="<?php echo esc_url( wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $plugin_path ) ), 'activate-plugin_' . $plugin_path ) ); ?>">
+												<?php esc_html_e( 'Activate', 'ultimate-addons-for-contact-form-7' ); ?>
+											</a>
+										<?php endif; ?>
+									<?php elseif ( current_user_can( 'install_plugins' ) ) : ?>
+										<a class="uacf7-plugin-button install thickbox open-plugin-details-modal"
+											href="<?php echo esc_url( self_admin_url( 'plugin-install.php?tab=plugin-information&plugin=' . rawurlencode( $plugin['slug'] ) . '&TB_iframe=true&width=772&height=600' ) ); ?>"
+											aria-label="<?php echo esc_attr( sprintf( /* translators: %s: plugin name */ __( 'Install %s', 'ultimate-addons-for-contact-form-7' ), $plugin['name'] ) ); ?>">
+											<?php esc_html_e( 'Install', 'ultimate-addons-for-contact-form-7' ); ?>
+										</a>
+									<?php endif; ?>
+								</div>
+							</div>
+							<div class="uacf7-plugin-content">
+								<h4><?php echo esc_html( $plugin['name'] ); ?></h4>
+								<p><?php echo esc_html( $plugin['subtitle'] ); ?></p>
+							</div>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
 			<?php
 		}
 
