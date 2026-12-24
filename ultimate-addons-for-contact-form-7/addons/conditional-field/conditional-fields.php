@@ -318,6 +318,7 @@ class UACF7_CF {
 					if ( $conditional_repeater != false ) {
 						$count = 0;
 						$data = [];
+						$field_name_map = $this->get_field_name_map( $post_id );
 						// beaf_print_r($conditional_repeater);
 						foreach ( $conditional_repeater as $item ) {
 							$newItem = [ 
@@ -333,7 +334,7 @@ class UACF7_CF {
 
 							if ( isset( $item['uacf7_cf_conditions'] ) ) {
 								foreach ( $item['uacf7_cf_conditions'] as $condition ) {
-									$newItem['uacf7_cf_conditions']['uacf7_cf_tn'][] = $condition['uacf7_cf_tn'];
+									$newItem['uacf7_cf_conditions']['uacf7_cf_tn'][] = $this->normalize_condition_field_name( $condition['uacf7_cf_tn'], $field_name_map );
 									$newItem['uacf7_cf_conditions']['uacf7_cf_operator'][] = $condition['uacf7_cf_operator'];
 									$newItem['uacf7_cf_conditions']['uacf7_cf_val'][] = $condition['uacf7_cf_val'];
 								}
@@ -354,6 +355,68 @@ class UACF7_CF {
 		endif;
 
 		return $forms;
+	}
+
+	/**
+	 * Map of a form's field names to the input name the browser actually uses:
+	 * "name[]" for a non-exclusive checkbox or a multiple select, "name" otherwise.
+	 *
+	 * Built from basetype so required fields ("checkbox*", "select*") are treated the
+	 * same as optional ones.
+	 *
+	 * @param int $form_id
+	 * @return array<string,string> base name => input name
+	 */
+	private function get_field_name_map( $form_id ) {
+		$map = array();
+
+		if ( ! class_exists( 'WPCF7_ContactForm' ) ) {
+			return $map;
+		}
+
+		$contact_form = WPCF7_ContactForm::get_instance( $form_id );
+		if ( ! $contact_form ) {
+			return $map;
+		}
+
+		foreach ( $contact_form->scan_form_tags() as $tag ) {
+			if ( empty( $tag->name ) ) {
+				continue;
+			}
+
+			$options = is_array( $tag->options ) ? $tag->options : array();
+
+			if ( 'checkbox' === $tag->basetype && ! in_array( 'exclusive', $options, true ) ) {
+				$map[ $tag->name ] = $tag->name . '[]';
+			} elseif ( 'select' === $tag->basetype && in_array( 'multiple', $options, true ) ) {
+				$map[ $tag->name ] = $tag->name . '[]';
+			} else {
+				$map[ $tag->name ] = $tag->name;
+			}
+		}
+
+		return $map;
+	}
+
+	/**
+	 * Correct a saved condition field name to the name used in the form markup.
+	 *
+	 * Conditions saved while a checkbox was required were stored without "[]"
+	 * (e.g. "checkbox-156"), which matches no input on the page (CF7 renders
+	 * name="checkbox-156[]"), so the condition never fired.
+	 *
+	 * @param string $field_name
+	 * @param array  $field_name_map
+	 * @return string
+	 */
+	private function normalize_condition_field_name( $field_name, $field_name_map ) {
+		if ( ! is_string( $field_name ) || $field_name === '' ) {
+			return $field_name;
+		}
+
+		$base_name = rtrim( $field_name, '[]' );
+
+		return isset( $field_name_map[ $base_name ] ) ? $field_name_map[ $base_name ] : $field_name;
 	}
 
 	public function uacf7_properties( $properties, $cfform ) {

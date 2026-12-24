@@ -60,11 +60,12 @@ if ( ! class_exists( 'UACF7_select2' ) ) {
 					foreach ( $tags as $tag ) { 
 						if ( $tag['type'] == '' || in_array( $tag['basetype'], $exclude_types, true ) ) continue; 
 
-						if ( $tag['type'] == 'checkbox' ) {   
+						// Use basetype, not type: a required field has type "checkbox*" / "select*".
+						if ( $tag['basetype'] == 'checkbox' ) {
 							$tag_name = ( is_array( $tag['options'] ) && !in_array( 'exclusive', $tag['options'] ) )
 								? $tag['name'].'[]'
 								: $tag['name'];
-						} elseif ( $tag['type'] == 'select' ) {    
+						} elseif ( $tag['basetype'] == 'select' ) {
 							$tag_name = ( is_array( $tag['options'] ) && in_array( 'multiple', $tag['options'] ) )
 								? $tag['name'].'[]'
 								: $tag['name'];
@@ -79,9 +80,26 @@ if ( ! class_exists( 'UACF7_select2' ) ) {
 							} 
 							$args['options'][ $attrs[0] ] = esc_html( $attrs[0] );  
 						} else {
-							$args['options'][ $tag_name ] = esc_html( $tag['name'] ); 
+							$args['options'][ $tag_name ] = esc_html( $tag['name'] );
 						}
 					}
+
+					// Keep values saved before a field's "[]" suffix changed (e.g. a checkbox
+					// switched to required) selected instead of dropping them on the next save.
+					$uacf7_fix_value = function ( $saved ) use ( $args ) {
+						if ( ! is_string( $saved ) || $saved === '' || array_key_exists( $saved, $args['options'] ) ) {
+							return $saved;
+						}
+						$base_value = rtrim( $saved, '[]' );
+						if ( array_key_exists( $base_value . '[]', $args['options'] ) ) {
+							return $base_value . '[]';
+						}
+						if ( array_key_exists( $base_value, $args['options'] ) ) {
+							return $base_value;
+						}
+						return $saved;
+					};
+					$this->value = is_array( $this->value ) ? array_map( $uacf7_fix_value, $this->value ) : $uacf7_fix_value( $this->value );
 				}
 			}
 

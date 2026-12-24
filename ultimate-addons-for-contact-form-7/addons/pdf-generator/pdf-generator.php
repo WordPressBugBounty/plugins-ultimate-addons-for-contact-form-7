@@ -8,7 +8,28 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class UACF7_PDF_GENERATOR {
 
+	/**
+	 * One-time download link of this request's PDF ("PDF download" option).
+	 * Kept per request instead of in a per-form transient, so concurrent
+	 * submissions can never receive each other's link.
+	 *
+	 * @var string
+	 */
 	private static $pdf_url = '';
+
+	/**
+	 * Temp files written during this submission (PDFs, embedded images).
+	 *
+	 * @var string[]
+	 */
+	private static $generated_files = array();
+
+	/**
+	 * Temp file that must survive mail_sent because it is behind $pdf_url.
+	 *
+	 * @var string
+	 */
+	private static $download_file = '';
 
 	/*
 	 * Construct function
@@ -21,29 +42,52 @@ class UACF7_PDF_GENERATOR {
 		add_action( 'wp_ajax_uacf7_get_generated_pdf', array( $this, 'uacf7_get_generated_pdf' ) );
 
 		add_action('wpcf7_mail_sent', [$this, 'store_pdf_url']);
-		
+
+		// Remove generated files once CF7 has finished sending (or failed to send) all mails.
+		add_action( 'wpcf7_mail_sent', array( $this, 'cleanup_generated_files' ), 20 );
+		add_action( 'wpcf7_mail_failed', array( $this, 'cleanup_generated_files' ), 20 );
+
 		add_filter( 'uacf7_post_meta_options', array( $this, 'uacf7_post_meta_options_pdf_generator' ), 18, 2 );
 		add_filter( 'uacf7_post_meta_import_export', array( $this, 'uacf7_post_meta_import_export_pdf_generator' ), 18, 2 );
 
 		require_once( 'inc/functions.php' );
 		require_once( 'inc/class-uacf7-mpdf-safe-http-client.php' );
+		require_once( 'inc/class-uacf7-pdf-storage.php' );
 
 	}
 
-	public function store_pdf_url($contact_form) {
-		$form_id = $contact_form->id();
-		$pdf_url = get_transient('uacf7_pdf_url_' . $form_id);
-	
-		if ($pdf_url) {
-	
-			add_filter('wpcf7_ajax_json_echo', function($response) use ($pdf_url) {
-				if (isset($response['status']) && $response['status'] === 'mail_sent') {
+	public function store_pdf_url( $contact_form ) {
+		$pdf_url = self::$pdf_url;
+
+		if ( $pdf_url ) {
+
+			add_filter( 'wpcf7_feedback_response', function ( $response ) use ( $pdf_url ) {
+				if ( isset( $response['status'] ) && $response['status'] === 'mail_sent' ) {
 					$response['pdf_url'] = $pdf_url;
 				}
 				return $response;
-			}, 10, 2);
-	
-			delete_transient('uacf7_pdf_url_' . $form_id);
+			}, 10, 1 );
+		}
+	}
+
+	/**
+	 * Delete the temp files of this submission. On success the file behind
+	 * the one-time download link is kept (the download handler or the hourly
+	 * sweep removes it); on failure nobody receives the link, so it goes too.
+	 */
+	public function cleanup_generated_files() {
+		$keep = 'wpcf7_mail_sent' === current_action() ? self::$download_file : '';
+
+		foreach ( array_unique( self::$generated_files ) as $path ) {
+			if ( $path !== $keep ) {
+				UACF7_PDF_Storage::delete_tmp_file( $path );
+			}
+		}
+
+		self::$generated_files = array();
+		if ( '' === $keep ) {
+			self::$download_file = '';
+			self::$pdf_url       = '';
 		}
 	}
 
@@ -587,18 +631,24 @@ class UACF7_PDF_GENERATOR {
 		// PDF Footer Content
 		$mpdf->WriteHTML( '<div class="pdf-content">' . nl2br( $this->makeLinksClickable($pdf_content) ) . '   </div>' );
 
-		// make directory 
-		if ( ! file_exists( $dir . '/uacf7-uploads' ) ) {
-			wp_mkdir_p( $dir . '/uacf7-uploads' );
-		}
+		// Write to private temp storage (random folder) and hand out a one-time,
+		// admin-only download link instead of a public, predictable file URL.
 		$safe_pdf_name = sanitize_file_name( $uacf7_pdf_name );
 		if ( empty( $safe_pdf_name ) ) {
 			$safe_pdf_name = 'submission-' . time();
 		}
-		$pdf_dir = $dir . '/uacf7-uploads/' . $safe_pdf_name . '_db_.pdf';
-		$pdf_url = $url . '/uacf7-uploads/' . $safe_pdf_name . '_db_.pdf';
+		$pdf_dir = UACF7_PDF_Storage::new_tmp_path( $safe_pdf_name . '.pdf' );
+		if ( empty( $pdf_dir ) ) {
+			wp_send_json( array( 'status' => 'error', 'message' => __( 'Could not create the PDF file.', 'ultimate-addons-for-contact-form-7' ) ) );
+		}
 
 		$mpdf->Output( $pdf_dir, 'F' ); // Dwonload
+
+		$pdf_url = UACF7_PDF_Storage::create_download_link( $pdf_dir, $safe_pdf_name . '.pdf', 'manage_options' );
+		if ( empty( $pdf_url ) ) {
+			UACF7_PDF_Storage::delete_tmp_file( $pdf_dir );
+			wp_send_json( array( 'status' => 'error', 'message' => __( 'Could not create the PDF file.', 'ultimate-addons-for-contact-form-7' ) ) );
+		}
 
 		wp_send_json(
 			array(
@@ -637,10 +687,6 @@ class UACF7_PDF_GENERATOR {
 			$upload_dir = wp_upload_dir();
 			$url = $upload_dir['baseurl'];
 			$uploaded_files = [];
-			$uacf7_dirname = $upload_dir['basedir'] . '/uacf7-uploads';
-			if ( ! file_exists( $uacf7_dirname ) ) {
-				wp_mkdir_p( $uacf7_dirname );
-			}
 
 			global $wp_filesystem;
 			if ( empty( $wp_filesystem ) ) {
@@ -882,8 +928,24 @@ class UACF7_PDF_GENERATOR {
 							continue;
 						}
 
-						$dir_link = '/uacf7-uploads/' . $time_now . '-' . $file_key . '-' . $safe_filename;
-						$destination_path = $dir . $dir_link;
+						$ext = strtolower( $file_type['ext'] );
+
+						$image_types = [ 'jpg', 'jpeg', 'png', 'gif', 'webp' ];
+						$is_image    = in_array( $ext, $image_types, true );
+
+						/*
+						 * Images are only needed while mPDF renders them: copy them to private
+						 * temp storage (deleted after the mail is sent). Other files are linked
+						 * from inside the PDF, so they are kept, but under an unguessable random
+						 * folder instead of a predictable time()-key-name path.
+						 */
+						$destination_path = $is_image
+							? UACF7_PDF_Storage::new_tmp_path( $safe_filename )
+							: UACF7_PDF_Storage::new_attachment_path( $safe_filename );
+
+						if ( empty( $destination_path ) ) {
+							continue;
+						}
 
 						// Prefer WordPress filesystem methods for managed uploads; PHP copy() is kept only as a fallback
 						// when WP_Filesystem is unavailable for direct temp or remote paths.
@@ -905,20 +967,27 @@ class UACF7_PDF_GENERATOR {
 						}
 
 						if ( ! $copy_success ) {
+							// Do not leave the empty random folder behind.
+							$destination_folder = dirname( $destination_path );
+							if ( file_exists( $destination_folder . '/index.php' ) ) {
+								wp_delete_file( $destination_folder . '/index.php' );
+							}
+							@rmdir( $destination_folder );
 							continue;
 						}
 
-						$file_url  = $upload_dir['baseurl'] . $dir_link;
+						if ( $is_image ) {
+							self::$generated_files[] = $destination_path;
+						}
+
+						// Local uploads URL: the safe mPDF HTTP client resolves it straight from disk,
+						// so the image renders even though the temp folder denies web access.
+						$file_url  = UACF7_PDF_Storage::path_to_url( $destination_path );
 						$file_path = $destination_path;
 
 						$replace_key[] = '[' . $file_key . ']';
 
-						// Detect extension
-						$ext = strtolower( pathinfo( $file_url, PATHINFO_EXTENSION ) );
-
-						$image_types = [ 'jpg', 'jpeg', 'png', 'gif', 'webp' ];
-
-						if ( in_array( $ext, $image_types ) ) {
+						if ( $is_image ) {
 
 							// Show image preview in PDF
 							$replace_value[] = '<img src="' . esc_url( $file_url ) . '" style="max-width:200px;height:auto;" />';
@@ -993,14 +1062,25 @@ class UACF7_PDF_GENERATOR {
 			if ( empty( $safe_pdf_name ) ) {
 				$safe_pdf_name = 'submission-' . time();
 			}
-			$pdf_dir = $dir . '/uacf7-uploads/' . $safe_pdf_name . '.pdf';
-			$pdf_url = $url . '/uacf7-uploads/' . $safe_pdf_name . '.pdf';
+			// Private temp storage: {pdf-tmp}/{random32}/{pdf-name}.pdf. The random folder makes
+			// the path unguessable; the readable file name is kept for the mail attachment.
+			$pdf_dir = UACF7_PDF_Storage::new_tmp_path( $safe_pdf_name . '.pdf' );
+			if ( empty( $pdf_dir ) ) {
+				return $components;
+			}
 
-			$mpdf->Output( $pdf_dir, 'F' ); 
+			$mpdf->Output( $pdf_dir, 'F' );
 
-			if($enable_pdf_download){
-				// Store the PDF URL temporarily (transient or global variable)
-				set_transient('uacf7_pdf_url_' . $wpcf7->id(), $pdf_url, 60);
+			// Deleted in cleanup_generated_files() after the mail is sent or has failed.
+			self::$generated_files[] = $pdf_dir;
+
+			if ( $enable_pdf_download && '' === self::$pdf_url ) {
+				// One-time download link for this submitter only (served by UACF7_PDF_Storage::handle_download()).
+				$download_url = UACF7_PDF_Storage::create_download_link( $pdf_dir, $safe_pdf_name . '.pdf' );
+				if ( $download_url ) {
+					self::$pdf_url       = $download_url;
+					self::$download_file = $pdf_dir;
+				}
 			}
 
 			$components['attachments'][] = $pdf_dir;

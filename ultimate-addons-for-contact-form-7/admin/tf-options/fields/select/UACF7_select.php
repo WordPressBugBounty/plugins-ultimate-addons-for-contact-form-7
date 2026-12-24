@@ -50,9 +50,11 @@ if ( ! class_exists( 'UACF7_select' ) ) {
 
 						if ($tag['type'] == '' || in_array($tag['basetype'], $exclude_types, true) ) continue; 
 
-						if( $tag['type'] == 'checkbox'  ) {   
+						// Use basetype, not type: a required field has type "checkbox*" / "select*",
+						// so a type check skipped the "[]" suffix and broke conditions on required fields.
+						if( $tag['basetype'] == 'checkbox'  ) {
 							$tag_name =  is_array($tag['options']) && !in_array('exclusive', $tag['options']) ? $tag['name'].'[]'  : $tag['name'];
-						}elseif( $tag['type'] == 'select'  ) {    
+						}elseif( $tag['basetype'] == 'select'  ) {
 							$tag_name =  is_array($tag['options']) && in_array('multiple', $tag['options']) ? $tag['name'].'[]'  : $tag['name'];
 						}else { 
 							$tag_name = $tag['name'];
@@ -65,11 +67,23 @@ if ( ! class_exists( 'UACF7_select' ) ) {
 							$this->field['options'][ $attrs[0] ] =  esc_html($attrs[0]);  
 						}else{
 
-							$this->field['options'][ $tag_name ] =  esc_html($tag['name']); 
+							$this->field['options'][ $tag_name ] =  esc_html($tag['name']);
 						}
 					}
-				}  
-				
+
+					// Keep a value saved before the field's "[]" suffix changed (e.g. a checkbox
+					// switched to required, or values saved by older versions) selected, instead of
+					// falling back to "Select Field" and being wiped on the next save.
+					if ( is_string( $this->value ) && $this->value !== '' && ! array_key_exists( $this->value, $this->field['options'] ) ) {
+						$base_value = rtrim( $this->value, '[]' );
+						if ( array_key_exists( $base_value . '[]', $this->field['options'] ) ) {
+							$this->value = $base_value . '[]';
+						} elseif ( array_key_exists( $base_value, $this->field['options'] ) ) {
+							$this->value = $base_value;
+						}
+					}
+				}
+
 			}
 
 			if ( ! empty( $this->field['query_args'] ) && $this->field['options'] == 'salesforce' ) {

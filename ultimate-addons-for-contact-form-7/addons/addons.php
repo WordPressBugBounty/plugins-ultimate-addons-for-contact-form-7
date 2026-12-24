@@ -83,7 +83,11 @@ if ( ! function_exists( 'uacf7_addons_included' ) ) {
 			require_once ( 'database/database.php' );
 		}
 
-		// Addon - PDF Generator 
+		// PDF storage: private temp files, one-time download links, stale-file sweep
+		// and removal of legacy public PDFs. Loaded even when the addon is off.
+		require_once ( 'pdf-generator/inc/class-uacf7-pdf-storage.php' );
+
+		// Addon - PDF Generator
 		if ( isset( $option['uacf7_enable_pdf_generator_field'] ) && $option['uacf7_enable_pdf_generator_field'] == true ) {
 			require_once ( 'pdf-generator/pdf-generator.php' );
 		}
